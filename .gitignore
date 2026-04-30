@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Auto-downloaded MediaPipe model (fetched on first run)
+models/
+
+# Export artifacts
+*.tmp
+*.mp4.tmp
+
+# IDE / editor
+.vscode/
+.idea/
+.vs/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
