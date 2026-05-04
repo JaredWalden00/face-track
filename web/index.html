@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c1c1e">
+  <title>face-track</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>face-track</h1>
+    </header>
+
+    <!-- Step 1: pick files & upload -->
+    <section id="upload-section">
+      <p class="hint">Pick a video and a transparent PNG, then upload.</p>
+      <form id="form">
+        <label class="field">
+          <span>Video</span>
+          <input type="file" id="video" accept="video/*" required>
+        </label>
+        <label class="field">
+          <span>Overlay PNG</span>
+          <input type="file" id="overlay" accept="image/png,image/*" required>
+        </label>
+        <div class="actions">
+          <button type="submit" id="upload-btn">Upload</button>
+        </div>
+      </form>
+      <section id="upload-progress" hidden>
+        <progress id="upload-bar" max="100" value="0"></progress>
+        <div id="upload-status">Uploading…</div>
+      </section>
+    </section>
+
+    <!-- Step 2: live preview & adjust -->
+    <section id="preview-section" hidden>
+      <div class="preview-wrap">
+        <img id="preview" alt="">
+      </div>
+
+      <div class="frame-row">
+        <button type="button" id="play-btn">Play</button>
+        <input type="range" id="frame-slider" min="0" max="0" value="0">
+        <span id="frame-label">0 / 0</span>
+      </div>
+
+      <fieldset class="settings">
+        <legend>Adjustments</legend>
+        <label><span>Scale</span><input type="number" id="scale" step="0.1" value="1"></label>
+        <label><span>Offset X (mm)</span><input type="number" id="offset_x_mm" step="1" value="0"></label>
+        <label><span>Offset Y (mm)</span><input type="number" id="offset_y_mm" step="1" value="0"></label>
+        <label><span>Offset Z (mm)</span><input type="number" id="offset_z_mm" step="1" value="0"></label>
+      </fieldset>
+
+      <div class="actions">
+        <button type="button" id="reset-tracking-btn" class="secondary">Reset Tracking</button>
+        <button type="button" id="new-btn" class="secondary">New Video</button>
+      </div>
+      <div class="actions">
+        <button type="button" id="export-btn">Export &amp; Download</button>
+      </div>
+    </section>
+
+    <!-- Step 3: export progress / download -->
+    <section id="export-section" hidden>
+      <progress id="export-bar" max="100" value="0"></progress>
+      <div id="export-status">Queued…</div>
+      <div class="actions">
+        <button type="button" id="cancel-btn" class="secondary">Cancel</button>
+      </div>
+    </section>
+
+    <section id="result-section" hidden>
+      <a id="download" download>Download MP4</a>
+      <div class="actions">
+        <button type="button" id="back-btn" class="secondary">Back to preview</button>
+      </div>
+    </section>
+
+    <p id="error" class="error" hidden></p>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

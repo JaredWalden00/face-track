@@ -16,7 +16,7 @@ from config import (
     DEFAULT_OFFSET_Z_MM,
     DEFAULT_SCALE,
 )
-from exporter import export_video, probe_video, read_frame
+from exporter import apply_rotation, export_video, probe_video, read_frame
 from overlay import OverlayParams, load_overlay_png, render_overlay
 from tracker import FaceTracker
 
@@ -35,6 +35,7 @@ class App:
         self.png_path: Optional[str] = None
         self.png_bgra: Optional[np.ndarray] = None
         self.video_info: Optional[dict] = None
+        self.video_rotation: int = 0
         self.preview_tracker: Optional[FaceTracker] = None
 
         self._preview_after_id: Optional[str] = None
@@ -161,6 +162,7 @@ class App:
             self._stop_playback()
         self.video_path = path
         self.video_info = info
+        self.video_rotation = int(info.get("rotation", 0))
         self.video_var.set(path)
         max_frame = max(0, info["frames"] - 1)
         self.frame_slider.configure(to=max_frame)
@@ -285,7 +287,11 @@ class App:
         if self.video_path is None or self.playing:
             return
         try:
-            frame = read_frame(self.video_path, int(self.frame_var.get()))
+            frame = read_frame(
+                self.video_path,
+                int(self.frame_var.get()),
+                rotation=self.video_rotation,
+            )
         except Exception as e:
             self.status_var.set(f"Preview error: {e}")
             return
@@ -294,21 +300,22 @@ class App:
     def _render_frame_to_canvas(
         self, frame: np.ndarray, reset_tracker: bool = False
     ) -> None:
+        if self.png_bgra is not None and self.preview_tracker is not None:
+            pose = self.preview_tracker.process(frame, reset_first=reset_tracker)
+            params = self._current_params()
+            if pose.ok:
+                frame = render_overlay(frame, self.png_bgra, pose, params)
+
         h, w = frame.shape[:2]
         target_scale = min(PREVIEW_W / w, PREVIEW_H / h)
         if target_scale < 1.0:
-            nw, nh = max(1, int(w * target_scale)), max(1, int(h * target_scale))
-            small = cv2.resize(frame, (nw, nh), interpolation=cv2.INTER_AREA)
+            nw = max(1, int(w * target_scale))
+            nh = max(1, int(h * target_scale))
+            display = cv2.resize(frame, (nw, nh), interpolation=cv2.INTER_AREA)
         else:
-            small = frame
+            display = frame
 
-        if self.png_bgra is not None and self.preview_tracker is not None:
-            pose = self.preview_tracker.process(small, reset_first=reset_tracker)
-            params = self._current_params()
-            if pose.ok:
-                small = render_overlay(small, self.png_bgra, pose, params)
-
-        rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
+        rgb = cv2.cvtColor(display, cv2.COLOR_BGR2RGB)
         img = Image.fromarray(rgb)
         self._photo_image = ImageTk.PhotoImage(img)
         self.canvas.delete("all")
@@ -328,6 +335,10 @@ class App:
         if not cap.isOpened():
             messagebox.showerror("Error", f"Could not open video: {self.video_path}")
             return
+        try:
+            cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1.0)
+        except Exception:
+            pass
         start_idx = int(float(self.frame_var.get()))
         if start_idx >= max(0, self.video_info["frames"] - 1):
             start_idx = 0
@@ -370,6 +381,9 @@ class App:
             self.status_var.set("End of video.")
             self._stop_playback()
             return
+
+        if self.video_rotation:
+            frame = apply_rotation(frame, self.video_rotation)
 
         cur_idx = int(self.playback_cap.get(cv2.CAP_PROP_POS_FRAMES)) - 1
         self._programmatic_seek = True
